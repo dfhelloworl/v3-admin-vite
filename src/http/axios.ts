@@ -8,10 +8,28 @@ import NProgress from "nprogress"
 /** 全局请求计数，用于并发请求时只显示一个进度条 */
 let requestCount = 0
 
+/** 慢请求提示定时器 */
+let slowRequestTimer: number | null = null
+
+/** 慢请求提示实例 */
+let slowRequestMessage: ReturnType<typeof ElMessage> | null = null
+
+/** 慢请求超时时间（毫秒） */
+const SLOW_REQUEST_TIMEOUT = 3000
+
 /** 启动进度条 */
 function startLoading() {
   if (requestCount === 0) {
     NProgress.start()
+    // 启动慢请求提示定时器
+    slowRequestTimer = window.setTimeout(() => {
+      slowRequestMessage = ElMessage({
+        message: "接口较慢，请稍候",
+        type: "warning",
+        duration: 0,
+        showClose: false
+      })
+    }, SLOW_REQUEST_TIMEOUT)
   }
   requestCount++
 }
@@ -21,6 +39,16 @@ function stopLoading() {
   requestCount--
   if (requestCount === 0) {
     NProgress.done()
+    // 清理慢请求提示定时器
+    if (slowRequestTimer) {
+      clearTimeout(slowRequestTimer)
+      slowRequestTimer = null
+    }
+    // 关闭慢请求提示
+    if (slowRequestMessage) {
+      slowRequestMessage.close()
+      slowRequestMessage = null
+    }
   }
 }
 
@@ -127,7 +155,25 @@ function createInstance() {
 
 /** 创建请求方法 */
 function createRequest(instance: AxiosInstance) {
-  return <T>(config: AxiosRequestConfig): Promise<T> => {
+  return <T>(config: AxiosRequestConfig & { mockDelay?: number; mockData?: unknown; mockError?: boolean }): Promise<T> => {
+    const { mockDelay, mockData, mockError, ...axiosConfig } = config
+    
+    // 如果配置了 mockDelay，使用模拟请求（用于测试进度条）
+    if (mockDelay !== undefined) {
+      return new Promise((resolve, reject) => {
+        startLoading()
+        setTimeout(() => {
+          stopLoading()
+          if (mockError) {
+            ElMessage.error("模拟请求失败")
+            reject(new Error("模拟请求失败"))
+          } else {
+            resolve(mockData as T)
+          }
+        }, mockDelay)
+      })
+    }
+    
     const token = getToken()
     // 默认配置
     const defaultConfig: AxiosRequestConfig = {
@@ -147,7 +193,7 @@ function createRequest(instance: AxiosInstance) {
       withCredentials: false
     }
     // 将默认配置 defaultConfig 和传入的自定义配置 config 进行合并成为 mergeConfig
-    const mergeConfig = merge(defaultConfig, config)
+    const mergeConfig = merge(defaultConfig, axiosConfig)
     return instance(mergeConfig)
   }
 }
