@@ -3,54 +3,9 @@ import { getToken } from "@@/utils/local-storage"
 import axios from "axios"
 import { get, merge } from "lodash-es"
 import { useUserStore } from "@/pinia/stores/user"
-import NProgress from "nprogress"
+import { useRequestIndicator } from "@@/composables/useRequestIndicator"
 
-/** 全局请求计数，用于并发请求时只显示一个进度条 */
-let requestCount = 0
-
-/** 慢请求提示定时器 */
-let slowRequestTimer: number | null = null
-
-/** 慢请求提示实例 */
-let slowRequestMessage: ReturnType<typeof ElMessage> | null = null
-
-/** 慢请求超时时间（毫秒） */
-const SLOW_REQUEST_TIMEOUT = 3000
-
-/** 启动进度条 */
-function startLoading() {
-  if (requestCount === 0) {
-    NProgress.start()
-    // 启动慢请求提示定时器
-    slowRequestTimer = window.setTimeout(() => {
-      slowRequestMessage = ElMessage({
-        message: "接口较慢，请稍候",
-        type: "warning",
-        duration: 0,
-        showClose: false
-      })
-    }, SLOW_REQUEST_TIMEOUT)
-  }
-  requestCount++
-}
-
-/** 停止进度条 */
-function stopLoading() {
-  requestCount--
-  if (requestCount === 0) {
-    NProgress.done()
-    // 清理慢请求提示定时器
-    if (slowRequestTimer) {
-      clearTimeout(slowRequestTimer)
-      slowRequestTimer = null
-    }
-    // 关闭慢请求提示
-    if (slowRequestMessage) {
-      slowRequestMessage.close()
-      slowRequestMessage = null
-    }
-  }
-}
+const { start: startLoading, stop: stopLoading } = useRequestIndicator()
 
 /** 退出登录并强制刷新页面（会重定向到登录页） */
 function logout() {
