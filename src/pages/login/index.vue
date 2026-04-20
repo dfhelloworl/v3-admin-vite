@@ -5,7 +5,8 @@ import ThemeSwitch from "@@/components/ThemeSwitch/index.vue"
 import { Key, Loading, Lock, Picture, User } from "@element-plus/icons-vue"
 import { useSettingsStore } from "@/pinia/stores/settings"
 import { useUserStore } from "@/pinia/stores/user"
-import { getCaptchaApi, loginApi } from "./apis"
+import { mockCaptcha, mockLogin, MOCK_CAPTCHA } from "./mock"
+import { setUsername } from "@@/utils/local-storage"
 import Owl from "./components/Owl.vue"
 import { useFocus } from "./composables/useFocus"
 
@@ -57,15 +58,19 @@ function handleLogin() {
       return
     }
     loading.value = true
-    loginApi(loginFormData).then(({ data }) => {
-      userStore.setToken(data.token)
-      router.push(route.query.redirect ? decodeURIComponent(route.query.redirect as string) : "/")
-    }).catch(() => {
-      createCode()
-      loginFormData.password = ""
-    }).finally(() => {
+    setTimeout(() => {
+      const result = mockLogin(loginFormData)
+      if (result.code === 0) {
+        userStore.setToken(result.data.token)
+        setUsername(loginFormData.username)
+        router.push(route.query.redirect ? decodeURIComponent(route.query.redirect as string) : "/")
+      } else {
+        ElMessage.error(result.message || "登录失败")
+        createCode()
+        loginFormData.password = ""
+      }
       loading.value = false
-    })
+    }, 500)
   })
 }
 
@@ -76,9 +81,10 @@ function createCode() {
   // 清空验证图片
   codeUrl.value = ""
   // 获取验证码图片
-  getCaptchaApi().then((res) => {
-    codeUrl.value = res.data
-  })
+  setTimeout(() => {
+    const result = mockCaptcha()
+    codeUrl.value = result.data
+  }, 200)
 }
 
 // 初始化验证码
