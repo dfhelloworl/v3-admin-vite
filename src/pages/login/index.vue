@@ -9,6 +9,7 @@ import { mockCaptcha, mockLogin, MOCK_CAPTCHA } from "./mock"
 import { setUsername } from "@@/utils/local-storage"
 import Owl from "./components/Owl.vue"
 import { useFocus } from "./composables/useFocus"
+import { request } from "@/http/axios"
 
 const route = useRoute()
 
@@ -89,6 +90,80 @@ function createCode() {
 
 // 初始化验证码
 createCode()
+
+/** 测试单个请求 - 3000ms 延时 */
+async function testSingleRequest() {
+  try {
+    await request({ 
+      url: "/api/test", 
+      method: "get",
+      mockDelay: 3000,
+      mockData: { code: 0, message: "success" }
+    })
+    ElMessage.success("单个请求完成")
+  } catch (error) {
+    console.log("请求失败", error)
+  }
+}
+
+/** 测试并发请求 - 3个请求，每个3000ms */
+async function testConcurrentRequests() {
+  try {
+    const promises = [
+      request({ 
+        url: "/api/test1", 
+        method: "get",
+        mockDelay: 3000,
+        mockData: { code: 0, message: "success" }
+      }),
+      request({ 
+        url: "/api/test2", 
+        method: "get",
+        mockDelay: 3000,
+        mockData: { code: 0, message: "success" }
+      }),
+      request({ 
+        url: "/api/test3", 
+        method: "get",
+        mockDelay: 3000,
+        mockData: { code: 0, message: "success" }
+      })
+    ]
+    await Promise.all(promises)
+    ElMessage.success("所有并发请求完成")
+  } catch (error) {
+    console.log("请求失败", error)
+  }
+}
+
+/** 测试错误请求 */
+async function testErrorRequest() {
+  try {
+    await request({ 
+      url: "/api/test-error", 
+      method: "get",
+      mockDelay: 1000,
+      mockError: true
+    })
+  } catch (error) {
+    console.log("请求失败，错误应该已经统一弹出", error)
+  }
+}
+
+/** 测试慢请求 - 5000ms 延时（超过3秒会显示提示） */
+async function testSlowRequest() {
+  try {
+    await request({ 
+      url: "/api/slow-test", 
+      method: "get",
+      mockDelay: 5000,
+      mockData: { code: 0, message: "success" }
+    })
+    ElMessage.success("慢请求完成")
+  } catch (error) {
+    console.log("请求失败", error)
+  }
+}
 </script>
 
 <template>
@@ -155,6 +230,21 @@ createCode()
           <el-button :loading="loading" type="primary" size="large" @click.prevent="handleLogin">
             登 录
           </el-button>
+          
+          <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <el-button size="small" type="success" @click="testSingleRequest">
+              测试单个请求 (3000ms)
+            </el-button>
+            <el-button size="small" type="warning" @click="testConcurrentRequests">
+              测试并发请求 (3个)
+            </el-button>
+            <el-button size="small" type="danger" @click="testErrorRequest">
+              测试错误请求
+            </el-button>
+            <el-button size="small" type="info" @click="testSlowRequest">
+              测试慢请求 (5000ms)
+            </el-button>
+          </div>
         </el-form>
       </div>
     </div>
