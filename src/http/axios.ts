@@ -3,6 +3,26 @@ import { getToken } from "@@/utils/local-storage"
 import axios from "axios"
 import { get, merge } from "lodash-es"
 import { useUserStore } from "@/pinia/stores/user"
+import NProgress from "nprogress"
+
+/** 全局请求计数，用于并发请求时只显示一个进度条 */
+let requestCount = 0
+
+/** 启动进度条 */
+function startLoading() {
+  if (requestCount === 0) {
+    NProgress.start()
+  }
+  requestCount++
+}
+
+/** 停止进度条 */
+function stopLoading() {
+  requestCount--
+  if (requestCount === 0) {
+    NProgress.done()
+  }
+}
 
 /** 退出登录并强制刷新页面（会重定向到登录页） */
 function logout() {
@@ -17,13 +37,20 @@ function createInstance() {
   // 请求拦截器
   instance.interceptors.request.use(
     // 发送之前
-    config => config,
+    (config) => {
+      startLoading()
+      return config
+    },
     // 发送失败
-    error => Promise.reject(error)
+    (error) => {
+      stopLoading()
+      return Promise.reject(error)
+    }
   )
   // 响应拦截器（可根据具体业务作出相应的调整）
   instance.interceptors.response.use(
     (response) => {
+      stopLoading()
       // apiData 是 api 返回的数据
       const apiData = response.data
       // 二进制数据则直接返回
@@ -50,6 +77,7 @@ function createInstance() {
       }
     },
     (error) => {
+      stopLoading()
       // status 是 HTTP 状态码
       const status = get(error, "response.status")
       const message = get(error, "response.data.message")

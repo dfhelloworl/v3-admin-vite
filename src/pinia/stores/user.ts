@@ -1,5 +1,5 @@
-import { getCurrentUserApi } from "@@/apis/users"
-import { setToken as _setToken, getToken, removeToken } from "@@/utils/local-storage"
+import { mockGetCurrentUser } from "@@/mock/users"
+import { setToken as _setToken, getToken, removeToken, getUsername, removeUsername } from "@@/utils/local-storage"
 import { pinia } from "@/pinia"
 import { resetRouter } from "@/router"
 import { routerConfig } from "@/router/config"
@@ -25,7 +25,9 @@ export const useUserStore = defineStore("user", () => {
 
   // 获取用户详情
   const getInfo = async () => {
-    const { data } = await getCurrentUserApi()
+    const currentUsername = getUsername() || "admin"
+    const result = mockGetCurrentUser(currentUsername)
+    const data = result.data
     username.value = data.username
     // 验证返回的 roles 是否为一个非空数组，否则塞入一个没有任何作用的默认角色，防止路由守卫逻辑进入无限循环
     roles.value = data.roles?.length > 0 ? data.roles : routerConfig.defaultRoles
@@ -43,6 +45,7 @@ export const useUserStore = defineStore("user", () => {
   // 登出
   const logout = () => {
     removeToken()
+    removeUsername()
     token.value = ""
     roles.value = []
     resetRouter()
@@ -52,6 +55,7 @@ export const useUserStore = defineStore("user", () => {
   // 重置 Token
   const resetToken = () => {
     removeToken()
+    removeUsername()
     token.value = ""
     roles.value = []
   }

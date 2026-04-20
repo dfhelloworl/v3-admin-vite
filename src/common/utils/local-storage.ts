@@ -20,6 +20,20 @@ export function removeToken() {
 }
 // #endregion
 
+// #region Username
+export function getUsername() {
+  return localStorage.getItem(CacheKey.USERNAME)
+}
+
+export function setUsername(username: string) {
+  localStorage.setItem(CacheKey.USERNAME, username)
+}
+
+export function removeUsername() {
+  localStorage.removeItem(CacheKey.USERNAME)
+}
+// #endregion
+
 // #region 系统布局配置
 export function getLayoutsConfig() {
   const json = localStorage.getItem(CacheKey.CONFIG_LAYOUT)
