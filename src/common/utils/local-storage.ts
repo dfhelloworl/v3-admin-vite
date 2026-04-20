@@ -79,3 +79,25 @@ export function setCachedViews(views: string[]) {
   localStorage.setItem(CacheKey.CACHED_VIEWS, JSON.stringify(views))
 }
 // #endregion
+
+// #region 表格列配置
+export interface TableColumnConfig {
+  prop: string
+  label: string
+  visible: boolean
+  order: number
+}
+
+export function getTableColumnConfig(tableKey: string): TableColumnConfig[] {
+  const json = localStorage.getItem(`${CacheKey.TABLE_COLUMN_CONFIG}-${tableKey}`)
+  return json ? (JSON.parse(json) as TableColumnConfig[]) : []
+}
+
+export function setTableColumnConfig(tableKey: string, config: TableColumnConfig[]) {
+  localStorage.setItem(`${CacheKey.TABLE_COLUMN_CONFIG}-${tableKey}`, JSON.stringify(config))
+}
+
+export function removeTableColumnConfig(tableKey: string) {
+  localStorage.removeItem(`${CacheKey.TABLE_COLUMN_CONFIG}-${tableKey}`)
+}
+// #endregion
