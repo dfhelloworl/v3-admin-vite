@@ -91,6 +91,7 @@ function handleDropdownCommand(command: string) {
               重置
             </el-button>
           </div>
+          <div class="column-setting-divider" />
           <div class="column-setting-list">
             <div
               v-for="(col, index) in columnConfig"
@@ -114,6 +115,7 @@ function handleDropdownCommand(command: string) {
               </el-checkbox>
             </div>
           </div>
+          <div class="column-setting-divider" />
           <div class="column-setting-footer">
             <el-button type="primary" size="small" @click.stop="handleSave">
               确定
@@ -127,40 +129,67 @@ function handleDropdownCommand(command: string) {
 
 <style lang="scss" scoped>
 :deep(.column-setting-dropdown) {
-  padding: 12px;
-  min-width: 240px;
+  padding: 0 !important;
+  min-width: 280px;
+  border-radius: 8px;
+  box-shadow:
+    0 6px 16px -8px rgba(0, 0, 0, 0.08),
+    0 9px 28px 0 rgba(0, 0, 0, 0.05),
+    0 12px 48px 16px rgba(0, 0, 0, 0.03);
 }
 </style>
 
 <style lang="scss">
 .column-setting {
+  padding: 16px 20px;
+
   .column-setting-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
-    margin-bottom: 12px;
 
     .title {
-      font-size: 14px;
-      font-weight: 500;
+      font-size: 15px;
+      font-weight: 600;
       color: var(--el-text-color-primary);
+      margin: 0;
     }
   }
 
+  .column-setting-divider {
+    height: 1px;
+    background: var(--el-border-color-light);
+    margin: 12px 0;
+  }
+
   .column-setting-list {
-    max-height: 300px;
+    max-height: 320px;
     overflow-y: auto;
+    padding-right: 4px;
+    margin-right: -4px;
+
+    &::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--el-border-color);
+      border-radius: 2px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
   }
 
   .column-setting-item {
     display: flex;
     align-items: center;
-    padding: 6px 8px;
-    border-radius: 4px;
+    padding: 10px 12px;
+    margin: 4px 0;
+    border-radius: 6px;
     cursor: grab;
-    transition: background-color 0.2s;
+    transition: all 0.2s ease;
 
     &:hover {
       background-color: var(--el-fill-color-light);
@@ -169,26 +198,36 @@ function handleDropdownCommand(command: string) {
     &.is-dragging {
       opacity: 0.5;
       cursor: grabbing;
+      background-color: var(--el-fill-color);
     }
 
     .drag-icon {
-      margin-right: 8px;
-      color: var(--el-text-color-secondary);
+      margin-right: 12px;
+      color: var(--el-text-color-placeholder);
       cursor: grab;
-      font-size: 16px;
+      font-size: 18px;
+      transition: color 0.2s;
+
+      &:hover {
+        color: var(--el-text-color-secondary);
+      }
     }
 
     .el-checkbox {
       flex: 1;
+
+      :deep(.el-checkbox__label) {
+        font-size: 14px;
+        color: var(--el-text-color-primary);
+        padding-left: 8px;
+      }
     }
   }
 
   .column-setting-footer {
     display: flex;
     justify-content: flex-end;
-    padding-top: 12px;
-    border-top: 1px solid var(--el-border-color-lighter);
-    margin-top: 12px;
+    padding-top: 4px;
   }
 }
 </style>
