@@ -15,7 +15,7 @@ const emit = defineEmits<{
   "reset": []
 }>()
 
-const popoverVisible = ref(false)
+const dropdownVisible = ref(false)
 
 const dragIndex = ref<number | null>(null)
 
@@ -49,7 +49,7 @@ function handleToggle(prop: string, visible: boolean) {
 
 function handleSave() {
   emit("save")
-  popoverVisible.value = false
+  dropdownVisible.value = false
   ElMessage.success("列配置已保存")
 }
 
@@ -57,62 +57,82 @@ function handleReset() {
   emit("reset")
   ElMessage.success("已重置为默认配置")
 }
+
+function handleDropdownCommand(command: string) {
+  if (command === "save") {
+    handleSave()
+  } else if (command === "reset") {
+    handleReset()
+  }
+}
 </script>
 
 <template>
-  <el-popover
-    v-model:visible="popoverVisible"
-    placement="bottom-end"
+  <el-dropdown
+    v-model:visible="dropdownVisible"
     trigger="click"
-    width="240"
+    placement="bottom-end"
+    @command="handleDropdownCommand"
   >
-    <div class="column-setting">
-      <div class="column-setting-header">
-        <span class="title">列显示</span>
-        <el-button text type="primary" size="small" @click="handleReset">
-          <el-icon class="mr-1">
-            <RefreshLeft />
-          </el-icon>
-          重置
-        </el-button>
-      </div>
-      <div class="column-setting-list">
-        <div
-          v-for="(col, index) in columnConfig"
-          :key="col.prop"
-          class="column-setting-item"
-          :class="{ 'is-dragging': dragIndex === index }"
-          draggable="true"
-          @dragstart="handleDragStart(index)"
-          @dragover="handleDragOver($event, index)"
-          @dragend="handleDragEnd"
-        >
-          <el-icon class="drag-icon">
-            <Rank />
-          </el-icon>
-          <el-checkbox
-            :model-value="col.visible"
-            @change="(val: boolean) => handleToggle(col.prop, val)"
-          >
-            {{ col.label }}
-          </el-checkbox>
-        </div>
-      </div>
-      <div class="column-setting-footer">
-        <el-button type="primary" size="small" @click="handleSave">
-          确定
-        </el-button>
-      </div>
-    </div>
-    <template #reference>
+    <div>
       <el-tooltip content="列设置" placement="bottom">
         <el-button type="primary" :icon="Setting" circle />
       </el-tooltip>
+    </div>
+    <template #dropdown>
+      <el-dropdown-menu class="column-setting-dropdown">
+        <div class="column-setting">
+          <div class="column-setting-header">
+            <span class="title">列显示</span>
+            <el-button text type="primary" size="small" @click.stop="handleReset">
+              <el-icon class="mr-1">
+                <RefreshLeft />
+              </el-icon>
+              重置
+            </el-button>
+          </div>
+          <div class="column-setting-list">
+            <div
+              v-for="(col, index) in columnConfig"
+              :key="col.prop"
+              class="column-setting-item"
+              :class="{ 'is-dragging': dragIndex === index }"
+              draggable="true"
+              @dragstart="handleDragStart(index)"
+              @dragover="handleDragOver($event, index)"
+              @dragend="handleDragEnd"
+              @click.stop
+            >
+              <el-icon class="drag-icon">
+                <Rank />
+              </el-icon>
+              <el-checkbox
+                :model-value="col.visible"
+                @change="(val: boolean) => handleToggle(col.prop, val)"
+              >
+                {{ col.label }}
+              </el-checkbox>
+            </div>
+          </div>
+          <div class="column-setting-footer">
+            <el-button type="primary" size="small" @click.stop="handleSave">
+              确定
+            </el-button>
+          </div>
+        </div>
+      </el-dropdown-menu>
     </template>
-  </el-popover>
+  </el-dropdown>
 </template>
 
 <style lang="scss" scoped>
+:deep(.column-setting-dropdown) {
+  padding: 12px;
+  min-width: 240px;
+}
+</style>
+
+<style lang="scss">
 .column-setting {
   .column-setting-header {
     display: flex;
@@ -158,7 +178,7 @@ function handleReset() {
       font-size: 16px;
     }
 
-    :deep(.el-checkbox) {
+    .el-checkbox {
       flex: 1;
     }
   }
