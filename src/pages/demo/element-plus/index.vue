@@ -173,7 +173,7 @@ watch([() => paginationData.currentPage, () => paginationData.pageSize], getTabl
     </el-card>
     <el-card v-loading="loading" shadow="never">
       <div class="toolbar-wrapper">
-        <div>
+        <div class="toolbar-left">
           <el-button type="primary" :icon="CirclePlus" @click="dialogVisible = true">
             新增用户
           </el-button>
@@ -181,7 +181,7 @@ watch([() => paginationData.currentPage, () => paginationData.pageSize], getTabl
             批量删除
           </el-button>
         </div>
-        <div>
+        <div class="toolbar-right">
           <el-tooltip content="下载">
             <el-button type="primary" :icon="Download" circle />
           </el-tooltip>
@@ -334,6 +334,13 @@ watch([() => paginationData.currentPage, () => paginationData.pageSize], getTabl
   display: flex;
   justify-content: space-between;
   margin-bottom: 20px;
+
+  .toolbar-left,
+  .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
 }
 
 .table-wrapper {
