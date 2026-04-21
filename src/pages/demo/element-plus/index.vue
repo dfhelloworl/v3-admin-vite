@@ -1,8 +1,11 @@
 <script lang="ts" setup>
 import type { CreateOrUpdateTableRequestData, TableData } from "@@/apis/tables/type"
+import type { TableColumnOption } from "@@/composables/useTableColumnConfig"
 import type { FormRules } from "element-plus"
 import { createTableDataApi, deleteTableDataApi, getTableDataApi, updateTableDataApi } from "@@/apis/tables"
+import ColumnSetting from "@@/components/ColumnSetting/index.vue"
 import { usePagination } from "@@/composables/usePagination"
+import { useTableColumnConfig } from "@@/composables/useTableColumnConfig"
 import { CirclePlus, Delete, Download, Refresh, RefreshRight, Search } from "@element-plus/icons-vue"
 import { cloneDeep } from "lodash-es"
 
@@ -14,6 +17,28 @@ defineOptions({
 const loading = ref<boolean>(false)
 
 const { paginationData, handleCurrentChange, handleSizeChange } = usePagination()
+
+const tableColumns: TableColumnOption[] = [
+  { prop: "selection", label: "选择", defaultVisible: true },
+  { prop: "username", label: "用户名", defaultVisible: true },
+  { prop: "roles", label: "角色", defaultVisible: true },
+  { prop: "phone", label: "手机号", defaultVisible: true },
+  { prop: "email", label: "邮箱", defaultVisible: true },
+  { prop: "status", label: "状态", defaultVisible: true },
+  { prop: "createTime", label: "创建时间", defaultVisible: true },
+  { prop: "operation", label: "操作", defaultVisible: true }
+]
+
+const {
+  columnConfig,
+  visibleColumns,
+  toggleColumnVisibility,
+  resetColumnConfig,
+  saveColumnConfig
+} = useTableColumnConfig({
+  tableKey: "element-plus-user-list",
+  columns: tableColumns
+})
 
 // #region 增
 const DEFAULT_FORM_DATA: CreateOrUpdateTableRequestData = {
@@ -163,45 +188,94 @@ watch([() => paginationData.currentPage, () => paginationData.pageSize], getTabl
           <el-tooltip content="刷新当前页">
             <el-button type="primary" :icon="RefreshRight" circle @click="getTableData" />
           </el-tooltip>
+          <ColumnSetting
+            v-model:column-config="columnConfig"
+            @toggle="toggleColumnVisibility"
+            @save="saveColumnConfig"
+            @reset="() => { resetColumnConfig(); saveColumnConfig() }"
+          />
         </div>
       </div>
       <div class="table-wrapper">
         <el-table :data="tableData">
-          <el-table-column type="selection" width="50" align="center" />
-          <el-table-column prop="username" label="用户名" align="center" />
-          <el-table-column prop="roles" label="角色" align="center">
-            <template #default="scope">
-              <el-tag v-if="scope.row.roles === 'admin'" type="primary" effect="plain" disable-transitions>
-                admin
-              </el-tag>
-              <el-tag v-else type="warning" effect="plain" disable-transitions>
-                {{ scope.row.roles }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="phone" label="手机号" align="center" />
-          <el-table-column prop="email" label="邮箱" align="center" />
-          <el-table-column prop="status" label="状态" align="center">
-            <template #default="scope">
-              <el-tag v-if="scope.row.status" type="success" effect="plain" disable-transitions>
-                启用
-              </el-tag>
-              <el-tag v-else type="danger" effect="plain" disable-transitions>
-                禁用
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="createTime" label="创建时间" align="center" />
-          <el-table-column fixed="right" label="操作" width="150" align="center">
-            <template #default="scope">
-              <el-button type="primary" text bg size="small" @click="handleUpdate(scope.row)">
-                修改
-              </el-button>
-              <el-button type="danger" text bg size="small" @click="handleDelete(scope.row)">
-                删除
-              </el-button>
-            </template>
-          </el-table-column>
+          <template v-for="col in visibleColumns" :key="col.prop">
+            <el-table-column
+              v-if="col.prop === 'selection'"
+              type="selection"
+              width="50"
+              align="center"
+            />
+            <el-table-column
+              v-else-if="col.prop === 'username'"
+              prop="username"
+              label="用户名"
+              align="center"
+            />
+            <el-table-column
+              v-else-if="col.prop === 'roles'"
+              prop="roles"
+              label="角色"
+              align="center"
+            >
+              <template #default="scope">
+                <el-tag v-if="scope.row.roles === 'admin'" type="primary" effect="plain" disable-transitions>
+                  admin
+                </el-tag>
+                <el-tag v-else type="warning" effect="plain" disable-transitions>
+                  {{ scope.row.roles }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-else-if="col.prop === 'phone'"
+              prop="phone"
+              label="手机号"
+              align="center"
+            />
+            <el-table-column
+              v-else-if="col.prop === 'email'"
+              prop="email"
+              label="邮箱"
+              align="center"
+            />
+            <el-table-column
+              v-else-if="col.prop === 'status'"
+              prop="status"
+              label="状态"
+              align="center"
+            >
+              <template #default="scope">
+                <el-tag v-if="scope.row.status" type="success" effect="plain" disable-transitions>
+                  启用
+                </el-tag>
+                <el-tag v-else type="danger" effect="plain" disable-transitions>
+                  禁用
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-else-if="col.prop === 'createTime'"
+              prop="createTime"
+              label="创建时间"
+              align="center"
+            />
+            <el-table-column
+              v-else-if="col.prop === 'operation'"
+              fixed="right"
+              label="操作"
+              width="150"
+              align="center"
+            >
+              <template #default="scope">
+                <el-button type="primary" text bg size="small" @click="handleUpdate(scope.row)">
+                  修改
+                </el-button>
+                <el-button type="danger" text bg size="small" @click="handleDelete(scope.row)">
+                  删除
+                </el-button>
+              </template>
+            </el-table-column>
+          </template>
         </el-table>
       </div>
       <div class="pager-wrapper">
